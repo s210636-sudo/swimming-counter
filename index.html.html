@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游泳趟數快速記錄</title>
+    <style>
+        /* 背景更換為天空藍 */
+        body { 
+            font-family: sans-serif; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            background-color: #87CEEB; /* 天空藍 */
+            margin: 0; 
+            padding: 20px; 
+        }
+        .container { 
+            width: 95%; 
+            max-width: 600px; 
+            background: rgba(255, 255, 255, 0.95); 
+            padding: 20px; 
+            border-radius: 15px; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2); 
+        }
+        
+        h2 { text-align: center; color: #333; }
+
+        .input-group { 
+            text-align: center; 
+            margin-bottom: 30px; 
+            padding: 20px; 
+            background: #f8f9fa; 
+            border-radius: 12px; 
+        }
+        
+        /* 限制輸入框 */
+        input[type="number"] { 
+            width: 80%; 
+            padding: 15px; 
+            font-size: 24px; 
+            border: 2px solid #1b3022; 
+            border-radius: 8px; 
+            text-align: center; 
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        th { background-color: #1b3022; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .count-val { font-weight: bold; color: #1b3022; font-size: 1.2em; }
+        
+        .footer-btns { margin-top: 20px; display: flex; gap: 10px; justify-content: center; }
+        button { padding: 10px 20px; cursor: pointer; border: none; border-radius: 5px; font-weight: bold; }
+        .reset-btn { background-color: #a94442; color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>游泳趟數記錄</h2>
+        
+        <div class="input-group">
+            <label for="studentNum">請輸入座號並按 Enter：</label><br><br>
+            <input type="number" id="studentNum" placeholder="可直接輸入" autofocus min="1">
+            <p style="color: #666; font-size: 14px;">輸入完畢直接按「Enter」即可計次</p>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>座號</th>
+                    <th>目前總趟數</th>
+                </tr>
+            </thead>
+            <tbody id="resultTable"></tbody>
+        </table>
+
+        <div class="footer-btns">
+            <button class="reset-btn" onclick="resetCounts()">全部歸零</button>
+        </div>
+    </div>
+
+    <script>
+        const inputField = document.getElementById('studentNum');
+        const resultTable = document.getElementById('resultTable');
+        let counts = JSON.parse(localStorage.getItem('swimCounts')) || {};
+
+        inputField.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                // 重點修正：使用 Number() 強制轉換，讓 01 變成 1
+                const num = Number(inputField.value);
+                
+                // 排除負數、零或非數字
+                if (num > 0) {
+                    counts[num] = (counts[num] || 0) + 1;
+                    saveAndRefresh();
+                    inputField.value = "";
+                } else if (inputField.value !== "") {
+                    alert("請輸入正確的座號（正整數）");
+                    inputField.value = "";
+                }
+            }
+        });
+
+        function saveAndRefresh() {
+            localStorage.setItem('swimCounts', JSON.stringify(counts));
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            resultTable.innerHTML = '';
+            // 排序座號
+            const sortedKeys = Object.keys(counts).map(Number).sort((a, b) => a - b);
+            
+            sortedKeys.forEach(key => {
+                if (counts[key] > 0) {
+                    const row = `<tr>
+                        <td>${key} 號</td>
+                        <td class="count-val">${counts[key]} 趟</td>
+                    </tr>`;
+                    resultTable.innerHTML += row;
+                }
+            });
+        }
+
+        function resetCounts() {
+            if (confirm('確定要清空所有紀錄嗎？')) {
+                counts = {};
+                localStorage.removeItem('swimCounts');
+                updateDisplay();
+            }
+        }
+
+        updateDisplay();
+    </script>
+</body>
+</html>
